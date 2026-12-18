@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Self Attendance Pro</string>
+    <string name="title_activity_main">Self Attendance Pro</string>
+    <string name="package_name">com.kgshankar.attendancepro</string>
+    <string name="custom_url_scheme">com.kgshankar.attendancepro</string>
+</resources>
