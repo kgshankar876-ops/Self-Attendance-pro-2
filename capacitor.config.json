@@ -1,5 +1,10 @@
 {
   "appId": "com.kgshankar.attendancepro",
   "appName": "Self Attendance Pro",
-  "webDir": "www"
+  "webDir": "www",
+  "plugins": {
+    "FirebaseAuthentication": {
+      "providers": ["google.com"]
+    }
+  }
 }

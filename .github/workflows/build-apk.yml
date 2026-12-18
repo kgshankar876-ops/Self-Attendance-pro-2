@@ -36,6 +36,23 @@ jobs:
       - name: Install Android SDK packages
         run: sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 
+      - name: Configure Firebase Android app
+        env:
+          FIREBASE_GOOGLE_SERVICES_JSON: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON }}
+          ANDROID_DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$FIREBASE_GOOGLE_SERVICES_JSON" || {
+            echo "::error::Add the Android google-services.json contents as the FIREBASE_GOOGLE_SERVICES_JSON repository secret."
+            exit 1
+          }
+          test -n "$ANDROID_DEBUG_KEYSTORE_BASE64" || {
+            echo "::error::Add a stable debug signing keystore as the ANDROID_DEBUG_KEYSTORE_BASE64 repository secret."
+            exit 1
+          }
+          printf '%s' "$FIREBASE_GOOGLE_SERVICES_JSON" > android/app/google-services.json
+          mkdir -p "$HOME/.android"
+          printf '%s' "$ANDROID_DEBUG_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/debug.keystore"
+
       - name: Install Node dependencies
         run: npm ci
 

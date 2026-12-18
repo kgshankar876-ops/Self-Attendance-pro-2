@@ -3,11 +3,25 @@
 
 ## Android APK
 
-इस repository में यही app Android APK के रूप में build करने के लिए Capacitor project शामिल है।
+इस repository में यही app Android APK के रूप में build करने के लिए Capacitor project शामिल है। Android में Gmail login native Google sign-in से होता है; पुराने APK का WebView popup login काम नहीं करेगा।
 
-- GitHub Actions में **Build Android APK** workflow हर `main` push पर और manually run करने पर debug APK बनाता है।
+- **पहली बार Firebase setup:** Firebase Console में `self-attendance-sync` project खोलें और `com.kgshankar.attendancepro` package name से Android app जोड़ें। Google sign-in provider enable करें।
+- GitHub Actions में build चलाने से पहले एक स्थायी debug signing key बनाएँ:
+
+  ```bash
+  keytool -genkeypair -v -keystore attendance-debug.keystore \
+    -storepass android -alias androiddebugkey -keypass android \
+    -keyalg RSA -keysize 2048 -validity 10000 \
+    -dname "CN=Android Debug,O=Android,C=US"
+  keytool -list -v -keystore attendance-debug.keystore \
+    -storepass android -alias androiddebugkey
+  ```
+
+- `keytool` के output में दिखने वाला **SHA1** Firebase Console में Android app के SHA certificate fingerprints में जोड़ें। उसके बाद नया `google-services.json` download करें।
+- Repository की **Settings → Secrets and variables → Actions** में दो secrets जोड़ें: `FIREBASE_GOOGLE_SERVICES_JSON` में पूरी JSON फ़ाइल का content और `ANDROID_DEBUG_KEYSTORE_BASE64` में `base64 -w0 attendance-debug.keystore` का output। Signing key सुरक्षित रखें और उसे repository में commit न करें।
+- अब **Build Android APK** workflow हर `main` push पर और manually run करने पर debug APK बनाता है।
 - APK डाउनलोड करने के लिए repository के **Actions** में सफल workflow run खोलें और `self-attendance-pro-debug-apk` artifact डाउनलोड करें।
-- Locally build करने के लिए Node.js 22+, Java 21 और Android SDK आवश्यक हैं:
+- Locally build करने के लिए Node.js 22+, Java 21 और Android SDK आवश्यक हैं। `google-services.json` को `android/app/` में और वही signing key `~/.android/debug.keystore` पर रखें:
 
   ```bash
   npm ci

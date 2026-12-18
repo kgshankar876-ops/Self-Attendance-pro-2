@@ -7,6 +7,7 @@ import {
   createDriveAccessRequester,
   resolveDriveRedirectAccess
 } from './drive-auth.mjs';
+import { authenticateWithGoogle } from './auth-flow.mjs';
 
 const CLOUD_OWNER_KEY = 'self_attendance_cloud_owner';
 const CLOUD_SYNCED_STATE_KEY = 'self_attendance_cloud_synced_state';
@@ -99,6 +100,7 @@ if (!hasFirebaseConfig) {
         onAuthStateChanged,
         reauthenticateWithPopup,
         reauthenticateWithRedirect,
+        signInWithCredential,
         signInWithPopup,
         signOut
       },
@@ -126,7 +128,17 @@ if (!hasFirebaseConfig) {
 
     async function signIn() {
       try {
-        await signInWithPopup(auth, new GoogleAuthProvider());
+        const isNativeAndroid = window.Capacitor?.getPlatform?.() === 'android';
+        await authenticateWithGoogle({
+          auth,
+          GoogleAuthProvider,
+          isNativeAndroid,
+          nativeSignIn: isNativeAndroid
+            ? async () => (await import('./native-auth.js')).signInWithGoogle()
+            : undefined,
+          signInWithCredential,
+          signInWithPopup
+        });
       } catch (error) {
         console.error('Google sign-in failed:', error);
         setCloudStatus(`लॉगिन नहीं हो सका: ${error.message}`);
@@ -135,6 +147,10 @@ if (!hasFirebaseConfig) {
 
     async function signOutFromCloud() {
       try {
+        if (window.Capacitor?.getPlatform?.() === 'android') {
+          const { signOut } = await import('./native-auth.js');
+          await signOut();
+        }
         await signOut(auth);
       } catch (error) {
         console.error('Sign-out failed:', error);
