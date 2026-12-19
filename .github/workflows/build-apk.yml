@@ -40,11 +40,13 @@ jobs:
           sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
           ln -sfn android-37.0 "$ANDROID_HOME/platforms/android-37"
 
-      - name: Configure Firebase and Signing Key
+      - name: Configure Firebase and Keystore
         env:
           FIREBASE_JSON: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON }}
           SIGNING_KEY: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
         run: |
+          set -e
+
           test -n "$FIREBASE_JSON" || {
             echo "::error::FIREBASE_GOOGLE_SERVICES_JSON secret missing"
             exit 1
@@ -53,10 +55,13 @@ jobs:
           printf '%s' "$FIREBASE_JSON" > android/app/google-services.json
 
           mkdir -p "$HOME/.android"
+          mkdir -p keystore-backup
 
           if [ -n "$SIGNING_KEY" ]; then
+            echo "Using existing signing keystore"
             printf '%s' "$SIGNING_KEY" | base64 --decode > "$HOME/.android/debug.keystore"
           else
+            echo "Generating a new signing keystore"
             keytool -genkeypair -v \
               -keystore "$HOME/.android/debug.keystore" \
               -storepass android \
@@ -66,30 +71,24 @@ jobs:
               -keysize 2048 \
               -validity 10000 \
               -dname "CN=Android Debug,O=Android,C=US"
-
-            base64 -w 0 "$HOME/.android/debug.keystore" > keystore-base64.txt
           fi
 
           keytool -list -v \
             -keystore "$HOME/.android/debug.keystore" \
             -storepass android \
-            -alias androiddebugkey
+            -alias androiddebugkey | tee keystore-backup/fingerprints.txt
 
-      - name: Check keystore backup
-        id: check_key
-        run: |
-          if [ -f keystore-base64.txt ]; then
-            echo "created=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "created=false" >> "$GITHUB_OUTPUT"
-          fi
+          cp "$HOME/.android/debug.keystore" keystore-backup/debug.keystore
 
-      - name: Upload first-build keystore backup
-        if: steps.check_key.outputs.created == 'true'
+          base64 -w 0 "$HOME/.android/debug.keystore" > keystore-backup/keystore-base64.txt
+
+          echo "Keystore backup and fingerprints created successfully"
+
+      - name: Upload Keystore Backup and SHA Fingerprints
         uses: actions/upload-artifact@v4
         with:
-          name: first-build-keystore-backup
-          path: keystore-base64.txt
+          name: attendance-keystore-backup-and-fingerprints
+          path: keystore-backup/
           if-no-files-found: error
           retention-days: 1
 
