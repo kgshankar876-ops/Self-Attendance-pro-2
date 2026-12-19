@@ -33,13 +33,12 @@ jobs:
         with:
           packages: platform-tools
 
+     
       - name: Install Android SDK packages
         run: |
-          sdkmanager --list
-          sdkmanager --update
-          sdkmanager "platform-tools"
-          sdkmanager "platforms;android-37"
-          sdkmanager "build-tools;37.0.0"
+          sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
+          ln -sfn android-37.0 "$ANDROID_HOME/platforms/android-37"
+
 
       - name: Configure Firebase Android app
         env:
