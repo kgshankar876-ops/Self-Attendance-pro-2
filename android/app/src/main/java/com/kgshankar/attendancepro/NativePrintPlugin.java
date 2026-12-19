@@ -4,7 +4,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.print.PrintAttributes;
 import android.print.PrintManager;
-import android.webkit.PrintDocumentAdapter;
+import android.print.PrintDocumentAdapter;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
