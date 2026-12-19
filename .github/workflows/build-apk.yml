@@ -72,15 +72,23 @@ jobs:
             -storepass android \
             -alias androiddebugkey
 
+            - name: Check first-build keystore backup
+        id: keystore_check
+        run: |
+          if [ -f keystore-base64.txt ]; then
+            echo "created=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "created=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Upload first-build keystore backup
-        if: ${{ !secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
+        if: steps.keystore_check.outputs.created == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: first-build-keystore-backup
           path: keystore-base64.txt
           if-no-files-found: error
           retention-days: 1
-
       - name: Install Node dependencies
         run: npm ci
 
