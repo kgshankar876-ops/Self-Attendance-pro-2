@@ -7,7 +7,7 @@ import {
   createDriveAccessRequester,
   resolveDriveRedirectAccess
 } from './drive-auth.mjs';
-import { authenticateWithGoogle } from './auth-flow.mjs';
+import { authenticateWithGoogle, createFirebaseAuth } from './auth-flow.mjs';
 
 const CLOUD_OWNER_KEY = 'self_attendance_cloud_owner';
 const CLOUD_SYNCED_STATE_KEY = 'self_attendance_cloud_synced_state';
@@ -97,6 +97,8 @@ if (!hasFirebaseConfig) {
         getAuth,
         GoogleAuthProvider,
         getRedirectResult,
+        indexedDBLocalPersistence,
+        initializeAuth,
         onAuthStateChanged,
         reauthenticateWithPopup,
         reauthenticateWithRedirect,
@@ -112,7 +114,14 @@ if (!hasFirebaseConfig) {
     ]);
 
     const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
+    const isNativeAndroid = window.Capacitor?.getPlatform?.() === 'android';
+    const auth = createFirebaseAuth({
+      app,
+      isNativeAndroid,
+      getAuth,
+      initializeAuth,
+      indexedDBLocalPersistence
+    });
     const db = getFirestore(app);
     const requestDriveAccess = createDriveAccessRequester({
       auth,
@@ -128,7 +137,6 @@ if (!hasFirebaseConfig) {
 
     async function signIn() {
       try {
-        const isNativeAndroid = window.Capacitor?.getPlatform?.() === 'android';
         await authenticateWithGoogle({
           auth,
           GoogleAuthProvider,
@@ -147,7 +155,7 @@ if (!hasFirebaseConfig) {
 
     async function signOutFromCloud() {
       try {
-        if (window.Capacitor?.getPlatform?.() === 'android') {
+        if (isNativeAndroid) {
           const { signOut } = await import('./native-auth.js');
           await signOut();
         }

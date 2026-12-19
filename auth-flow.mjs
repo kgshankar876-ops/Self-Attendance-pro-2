@@ -1,3 +1,14 @@
+export function createFirebaseAuth({
+  app,
+  isNativeAndroid,
+  getAuth,
+  initializeAuth,
+  indexedDBLocalPersistence
+}) {
+  if (!isNativeAndroid) return getAuth(app);
+  return initializeAuth(app, { persistence: indexedDBLocalPersistence });
+}
+
 export async function authenticateWithGoogle({
   auth,
   GoogleAuthProvider,

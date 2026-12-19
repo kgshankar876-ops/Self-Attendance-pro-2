@@ -26,9 +26,12 @@ for (const file of appFiles) {
 }
 
 await build({
-  entryPoints: [resolve(root, 'native-auth.mjs')],
+  entryPoints: [
+    resolve(root, 'native-auth.mjs'),
+    resolve(root, 'native-print.mjs')
+  ],
   bundle: true,
   format: 'esm',
   platform: 'browser',
-  outfile: resolve(webDir, 'native-auth.js')
+  outdir: webDir
 });

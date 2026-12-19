@@ -1138,7 +1138,7 @@
       </div>
       <div class="no-print" style="display: flex; gap: 5px; align-items: center;">
         <input type="month" id="repMonthPicker" onchange="changeReportMonth()" style="padding: 4px; border: 1px solid #ccc; border-radius: 4px; font-size: 11px;">
-        <button class="d-btn icon-only bg-pdf" onclick="window.print()" title="Print / PDF" aria-label="Print / PDF"><svg class="button-icon"><use href="#icon-printer"/></svg></button>
+        <button class="d-btn icon-only bg-pdf" onclick="openPrintDialog()" title="Print / PDF" aria-label="Print / PDF"><svg class="button-icon"><use href="#icon-printer"/></svg></button>
         <button class="d-btn icon-only bg-calc" onclick="closeMonthlyReport()" title="Back to attendance" aria-label="Back to attendance">←</button>
       </div>
     </div>
@@ -1227,7 +1227,7 @@
     <div class="drawer-btn-grid">
       <button class="d-btn icon-only bg-hide" id="toggleHideSecBtn" onclick="toggleHideSection()" title="Hide section" aria-label="Hide section"><svg class="button-icon"><use href="#icon-eye"/></svg></button>
       <button class="d-btn icon-only bg-calc" id="toggleCalcBtn" onclick="toggleCalc()" title="Hide calculations" aria-label="Hide calculations"><svg class="button-icon"><use href="#icon-eye"/></svg></button>
-      <button class="d-btn icon-only bg-pdf" onclick="closeDrawer(); setTimeout(()=>window.print(), 200);" title="Print / PDF" aria-label="Print / PDF"><svg class="button-icon"><use href="#icon-printer"/></svg></button>
+      <button class="d-btn icon-only bg-pdf" onclick="closeDrawer(); setTimeout(openPrintDialog, 200);" title="Print / PDF" aria-label="Print / PDF"><svg class="button-icon"><use href="#icon-printer"/></svg></button>
       <button class="d-btn icon-only bg-rep" onclick="closeDrawer(); openMonthlyReport();" title="All workers report" aria-label="All workers report"><svg class="button-icon"><use href="#icon-report"/></svg></button>
       <button class="d-btn icon-only bg-wa" onclick="shareAttendancePhotoWhatsApp()" title="WhatsApp पर attendance photo भेजें" aria-label="WhatsApp पर attendance photo भेजें"><svg class="button-icon"><use href="#icon-whatsapp"/></svg></button>
     </div>
@@ -1415,6 +1415,20 @@ function openDrawer() {
 function closeDrawer() {
   document.getElementById('sideDrawer').classList.remove('open');
   document.getElementById('drawerBackdrop').classList.remove('open');
+}
+
+async function openPrintDialog() {
+  if (window.Capacitor?.getPlatform?.() === 'android') {
+    try {
+      const { printDocument } = await import('./native-print.js');
+      await printDocument(document.title);
+    } catch (error) {
+      console.error('Native print failed:', error);
+      alert(`PDF/print शुरू नहीं हो सका: ${error?.message || String(error)}`);
+    }
+    return;
+  }
+  window.print();
 }
 
 async function shareApp() {
