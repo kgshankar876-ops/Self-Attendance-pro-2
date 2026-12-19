@@ -1,3 +1,4 @@
+
 name: Build Android APK
 
 on:
@@ -11,6 +12,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -33,29 +35,51 @@ jobs:
         with:
           packages: platform-tools
 
-     
       - name: Install Android SDK packages
         run: |
           sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
           ln -sfn android-37.0 "$ANDROID_HOME/platforms/android-37"
-
 
       - name: Configure Firebase Android app
         env:
           FIREBASE_GOOGLE_SERVICES_JSON: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON }}
           ANDROID_DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
         run: |
-          test -n "$FIREBASE_GOOGLE_SERVICES_JSON" || {
-            echo "::error::Add the Android google-services.json contents as the FIREBASE_GOOGLE_SERVICES_JSON repository secret."
-            exit 1
-          }
-          test -n "$ANDROID_DEBUG_KEYSTORE_BASE64" || {
-            echo "::error::Add a stable debug signing keystore as the ANDROID_DEBUG_KEYSTORE_BASE64 repository secret."
-            exit 1
-          }
+          test -n "$FIREBASE_GOOGLE_SERVICES_JSON" || exit 1
           printf '%s' "$FIREBASE_GOOGLE_SERVICES_JSON" > android/app/google-services.json
+
           mkdir -p "$HOME/.android"
-          printf '%s' "$ANDROID_DEBUG_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/debug.keystore"
+
+          if [ -n "$ANDROID_DEBUG_KEYSTORE_BASE64" ]; then
+            printf '%s' "$ANDROID_DEBUG_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/debug.keystore"
+          else
+            keytool -genkeypair -v \
+              -keystore "$HOME/.android/debug.keystore" \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+
+            echo "::warning::FIRST BUILD ONLY: Save this keystore Base64 as ANDROID_DEBUG_KEYSTORE_BASE64 repository secret."
+            base64 -w 0 "$HOME/.android/debug.keystore" > keystore-base64.txt
+          fi
+
+          keytool -list -v \
+            -keystore "$HOME/.android/debug.keystore" \
+            -storepass android \
+            -alias androiddebugkey
+
+      - name: Upload first-build keystore backup
+        if: ${{ !secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: first-build-keystore-backup
+          path: keystore-base64.txt
+          if-no-files-found: error
+          retention-days: 1
 
       - name: Install Node dependencies
         run: npm ci
@@ -73,3 +97,4 @@ jobs:
           name: self-attendance-pro-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          
